@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #05031a;
+  --color-ink-900: #0a0724;
+  --color-ink-800: #120d36;
+  --color-ink-700: #1c1650;
+  --color-ink-600: #2a2270;
+  --color-haze: #c9c3ff;
+  --color-violet-glow: #8b5cf6;
+  --color-blue-glow: #3b82f6;
+  --color-cyan-glow: #22d3ee;
+  --color-pink-glow: #f472b6;
+  --color-amber-glow: #fbbf24;
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-outfit), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --animate-ring: ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  --animate-orbit: orbit 1.6s linear infinite;
+  --animate-float-up: float-up 1.4s ease-out forwards;
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 2.8s linear infinite;
+  --animate-breathe: breathe 3.6s ease-in-out infinite;
+
+  @keyframes ring {
+    0% { transform: scale(0.92); opacity: 0.55; }
+    100% { transform: scale(1.65); opacity: 0; }
+  }
+  @keyframes orbit {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes float-up {
+    0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--dx, 0px)), -110px) scale(1.15); opacity: 0; }
+  }
+  @keyframes fade-up {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.04); opacity: 1; }
+  }
+}
+
+:root {
+  color-scheme: dark;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--color-ink-950);
+  color: #f4f2ff;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Room backdrop that also serves as the pre-WebGL / fallback scene. */
+.leemo-backdrop {
+  background:
+    radial-gradient(60% 45% at 50% 42%, rgba(124, 92, 255, 0.28), transparent 70%),
+    radial-gradient(45% 40% at 18% 20%, rgba(59, 130, 246, 0.22), transparent 70%),
+    radial-gradient(40% 38% at 85% 25%, rgba(236, 72, 153, 0.16), transparent 70%),
+    radial-gradient(80% 50% at 50% 110%, rgba(34, 211, 238, 0.14), transparent 70%),
+    linear-gradient(180deg, #0b0828 0%, #0a0722 55%, #05031a 100%);
+}
+
+@layer components {
+.glass {
+  background: linear-gradient(180deg, rgba(38, 30, 96, 0.55), rgba(16, 12, 48, 0.55));
+  border: 1px solid rgba(196, 181, 253, 0.14);
+  box-shadow:
+    0 10px 40px -12px rgba(5, 3, 26, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+}
+
+.brand-gradient {
+  background: linear-gradient(120deg, #f472b6 0%, #a78bfa 45%, #22d3ee 100%);
+}
+
+.text-brand {
+  background: linear-gradient(120deg, #f9a8d4 0%, #c4b5fd 45%, #67e8f9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.shimmer-text {
+  background: linear-gradient(90deg, rgba(233, 230, 255, 0.55) 0%, #ffffff 50%, rgba(233, 230, 255, 0.55) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: var(--animate-shimmer);
+}
+
+/* Range input used by the volume control. */
+.leemo-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a78bfa var(--fill, 50%), rgba(255, 255, 255, 0.16) var(--fill, 50%));
+  outline: none;
+}
+.leemo-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.35);
+  cursor: pointer;
+}
+.leemo-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.35);
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 2D fallback character blink (no WebGL). */
+.fallback-eyes {
+  transform-box: view-box;
+  transform-origin: 100px 96px;
+  animation: fallback-blink 5s infinite;
+}
+@keyframes fallback-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}

@@ -1,0 +1,11 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "Leemo", "leemo", "Hinglish", "Groq", "groq", "Orpheus", "gltf", "meshopt", "meshoptimizer", "worklet", "worklets",
+    "Devanagari", "danda", "glsl", "viseme", "visemes", "barge", "Bidi", "BidiGenerateContent", "Zustand", "zustand",
+    "Jakarta", "PMREM", "lipsync", "mulberry", "Achird", "Sulafat", "Laomedeia", "Callirrhoe", "Aoede", "Fenrir",
+    "Charon", "Orus", "Zephyr", "Puck", "Leda", "Kore", "noloop", "swiftshader", "ndjson", "NDJSON", "hallucination"
+  ],
+  "ignorePaths": ["node_modules", ".next", "public/models", "package-lock.json"]
+}
