@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AppError, codeFromStatus, describeError, micErrorFrom, type ErrorCode } from '@/lib/errors';
-import { PROFILES, detectTier, resolveProfile } from '@/lib/device/quality';
+import { PROFILES, detectTier, minDpr, resolveProfile } from '@/lib/device/quality';
 import { backoffDelay } from '@/lib/providers/backoff';
 
 describe('microphone errors', () => {
@@ -47,7 +47,13 @@ describe('adaptive graphics quality', () => {
   it('respects manual overrides and reduced motion', () => {
     expect(resolveProfile('low', 'high')).toEqual(PROFILES.low);
     expect(resolveProfile('auto', 'high').shadows).toBe(true);
-    expect(resolveProfile('high', 'low', true).particles).toBeLessThan(PROFILES.high.particles);
+    // Anti-aliasing is never disabled and low tiers keep a sharp resolution (no pixelated edges).
+    for (const tier of ['high', 'medium', 'low'] as const) {
+      expect(PROFILES[tier].antialias).toBe(true);
+      expect(PROFILES[tier].maxDpr).toBeGreaterThanOrEqual(1.5);
+    }
+    expect(minDpr(3)).toBe(1.5);
+    expect(minDpr(1)).toBe(1);
   });
 });
 

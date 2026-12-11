@@ -2,7 +2,7 @@
 
 **Leemo AI** is a voice-first AI companion. You talk out loud, and Leemo, an expressive 3D character in a minimal studio, listens, thinks and answers in real time. Its mouth moves with the AI audio that is actually playing.
 
-The interface is a structured, dark, single-screen app:
+The interface is built with **shadcn/ui** (Radix primitives, Nova preset) on Tailwind v4. Leemo's 3D stage fills the screen and the HUD floats above it as frosted-glass panels, with animated menus, sheets, dialogs and tooltips:
 - **Top bar:** brand, AI provider picker (with Real AI / No AI labels), connection status, settings.
 - **Stage:** Leemo, a state pill (Ready / Connecting / Listening / Thinking / Speaking / Disconnected), session timer, and a control bar with a live waveform, volume, the talk/mute button and end call.
 - **Side panel:** the live conversation transcript (memory only) and session details (model, voice, response latency). On phones it opens as a bottom sheet.
@@ -62,6 +62,7 @@ Mic ─► capture AudioWorklet (16 kHz PCM16, 32 ms frames)
 - **Gemini Live connection.** The browser connects straight to Google with a single-use ephemeral token. The token locks the model, voice, persona and VAD settings. Session resumption handles, `goAway`, exponential-backoff reconnects and context-window compression keep long chats alive.
 - **Groq pipeline.** Groq offers no realtime WebSocket or ephemeral tokens, so its key stays on the server and each turn is one streamed HTTP request. The LLM output is split into sentences, and the first sentence is spoken while the model is still writing (pipelined TTS). The browser keeps the last 12 turns in memory and sends them with each request; the server stores nothing.
 - **Speech for the Groq pipeline.** Groq's TTS (Orpheus) is English-only. In **Auto** mode the app uses streaming `gemini-3.8-flash-lite-tts` when a Gemini key exists (natural, multilingual, Hindi). Otherwise it uses Orpheus and asks the LLM to answer Hindi in Roman-script Hinglish so the voice can read it. You can pick the engine in Settings.
+- **Voice clarity.** Model audio (24 kHz) is resampled to the device rate in an AudioWorklet with a windowed-sinc (Lanczos-4) filter, behind a 120 ms jitter buffer with 4 ms fades, so speech stays crisp and never clicks on network gaps or interruptions (about 30 dB cleaner than linear interpolation in the 3–9 kHz consonant range; see `tests/unit/playback-worklet.test.ts`).
 - **Lip-sync.** Neither provider returns visemes. Leemo's mouth is driven every frame by formant-band analysis of the real playback signal, mapped to `open / wide / round` morph targets. It follows exactly what you hear and closes as soon as playback stops or is interrupted.
 - **Interruptions.** Gemini's server VAD sends `interrupted`; the Groq pipeline uses the local VAD to abort the request. Either way the playback buffer is flushed instantly. An *echo guard* stops Leemo's own voice from triggering this on laptop speakers; turn it off with headphones for the fastest barge-in.
 

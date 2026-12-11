@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { characterSignals } from '@/lib/character/signals';
-import type { QualityProfile } from '@/lib/device/quality';
+import { minDpr, type QualityProfile } from '@/lib/device/quality';
 import { LeemoCharacter } from './LeemoCharacter';
 import { Room, STUDIO_BG } from './Room';
 
@@ -13,31 +13,44 @@ const FOV = 30;
 /** World-space box Leemo (with pedestal) occupies. */
 const SUBJECT = { height: 2.55, width: 2.4, centerY: 1.3 };
 
-/** Frames Leemo responsively (portrait phones to ultrawide) with gentle pointer parallax. */
+/**
+ * Frames Leemo in the screen area left free by the floating HUD panels
+ * (top bar, side panel, control dock), on any aspect ratio, with gentle
+ * pointer parallax. Uses a view offset so the projection stays undistorted.
+ */
 function CameraRig() {
   const target = useRef(new THREE.Vector3(0, SUBJECT.centerY, 0));
+  const offset = useRef({ x: 0, y: 0 });
 
   useFrame(({ camera, size }, dt) => {
     const cam = camera as THREE.PerspectiveCamera;
-    const aspect = size.width / Math.max(1, size.height);
-    const portrait = aspect < 0.8;
-    const vHalf = THREE.MathUtils.degToRad(FOV / 2);
-    const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-    // The control bar lives outside the canvas; leave a little room for the overlays.
-    const fillH = portrait ? 0.6 : 0.7;
-    const fillW = portrait ? 0.9 : 0.62;
-    const dist = Math.max(SUBJECT.height / fillH / (2 * Math.tan(vHalf)), SUBJECT.width / fillW / (2 * Math.tan(hHalf)));
-    const visibleH = 2 * dist * Math.tan(vHalf);
-    // Nudge the subject up so bottom overlays (tagline, subtitles) never cover it.
-    const lookY = SUBJECT.centerY - visibleH * 0.06;
+    const { top, right, bottom } = characterSignals.viewport;
+    const freeW = Math.max(160, size.width - right);
+    const freeH = Math.max(160, size.height - top - bottom);
+    const portrait = freeW / freeH < 0.8;
+    const tanV = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const tanH = tanV * (size.width / Math.max(1, size.height));
+    const fillH = portrait ? 0.64 : 0.7;
+    const fillW = portrait ? 0.88 : 0.6;
+    // Distance at which the subject fills the given fraction of the *free* area.
+    const dist = Math.max(
+      (SUBJECT.height * size.height) / (fillH * freeH * 2 * tanV),
+      (SUBJECT.width * size.width) / (fillW * freeW * 2 * tanH),
+    );
+
+    const k = 1 - Math.exp(-dt * 3);
+    offset.current.x += (right / 2 - offset.current.x) * k;
+    // Centre in the free area, lifted a little to leave room for the bottom overlays.
+    offset.current.y += ((bottom - top) / 2 + freeH * 0.07 - offset.current.y) * k;
+    cam.setViewOffset(size.width, size.height, offset.current.x, offset.current.y, size.width, size.height);
 
     const px = characterSignals.pointer.x;
     const py = characterSignals.pointer.y;
-    const k = 1 - Math.exp(-dt * 2.5);
-    cam.position.x += (px * 0.18 - cam.position.x) * k;
-    cam.position.y += (lookY + 0.3 + py * 0.08 - cam.position.y) * k;
-    cam.position.z += (dist - cam.position.z) * k;
-    target.current.y += (lookY - target.current.y) * k;
+    const kp = 1 - Math.exp(-dt * 2.5);
+    cam.position.x += (px * 0.16 - cam.position.x) * kp;
+    cam.position.y += (SUBJECT.centerY + 0.28 + py * 0.07 - cam.position.y) * kp;
+    cam.position.z += (dist - cam.position.z) * kp;
+    target.current.y += (SUBJECT.centerY - target.current.y) * kp;
     cam.lookAt(target.current);
   });
   return null;
@@ -66,6 +79,7 @@ function Environment({ enabled }: { enabled: boolean }) {
 function PerformanceGovernor({ enabled, maxDpr }: { enabled: boolean; maxDpr: number }) {
   const setDpr = useThree((s) => s.setDpr);
   const stats = useRef({ frames: 0, time: 0, dpr: Math.min(maxDpr, typeof window === 'undefined' ? 1 : window.devicePixelRatio) });
+  const floor = typeof window === 'undefined' ? 1 : minDpr(window.devicePixelRatio);
 
   useFrame((_, dt) => {
     if (!enabled) return;
@@ -76,8 +90,9 @@ function PerformanceGovernor({ enabled, maxDpr }: { enabled: boolean; maxDpr: nu
     const fps = s.frames / s.time;
     s.frames = 0;
     s.time = 0;
-    if (fps < 42 && s.dpr > 1) {
-      s.dpr = Math.max(1, s.dpr - 0.25);
+    // Never drop below a sharp floor: blurry/pixelated edges look broken.
+    if (fps < 40 && s.dpr > floor) {
+      s.dpr = Math.max(floor, s.dpr - 0.25);
       setDpr(s.dpr);
     }
   });
@@ -136,11 +151,10 @@ export default function SceneCanvas({
 
   return (
     <Canvas
-      key={`${profile.antialias}`}
       className="!absolute inset-0"
-      dpr={[1, profile.maxDpr]}
+      dpr={[typeof window === 'undefined' ? 1 : minDpr(window.devicePixelRatio), profile.maxDpr]}
       shadows={profile.shadows ? 'percentage' : false}
-      camera={{ fov: FOV, position: [0, 1.8, 9], near: 0.1, far: 60 }}
+      camera={{ fov: FOV, position: [0, 1.8, 9], near: 0.5, far: 40 }}
       gl={{ antialias: profile.antialias, powerPreference: 'high-performance', alpha: false, stencil: false }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;

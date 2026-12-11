@@ -31,7 +31,7 @@ export function TapRipple() {
         <span
           key={r.id}
           data-testid="tap-ripple"
-          className="absolute h-14 w-14 animate-ripple rounded-full border-2 border-accent"
+          className="absolute h-14 w-14 animate-ripple rounded-full border-2 border-brand"
           style={{ left: r.x, top: r.y }}
         />
       ))}

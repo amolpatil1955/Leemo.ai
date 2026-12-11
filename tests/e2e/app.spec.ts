@@ -27,8 +27,10 @@ test.describe('shell & branding', () => {
     await page.goto('/');
     await expect(sceneCanvas(page)).toBeVisible();
     await page.waitForTimeout(3000); // model load
-    const box = (await sceneCanvas(page).boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.33);
+    // Leemo is centred in the area left free by the side panel (right) and the dock (bottom).
+    const viewport = page.viewportSize()!;
+    const freeWidth = viewport.width >= 1024 ? viewport.width - 380 : viewport.width;
+    await page.mouse.click(freeWidth / 2, viewport.height * 0.4);
     await expect(page.getByTestId('tap-ripple').first()).toBeAttached();
   });
 });
@@ -237,11 +239,11 @@ test.describe('Groq pipeline (mocked API)', () => {
 test.describe('settings & provider switching', () => {
   test('unconfigured providers are disabled; demo is always available', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: /AI provider/ }).filter({ visible: true }).click();
-    const menu = page.getByRole('radiogroup', { name: 'AI provider' });
-    await expect(menu.getByRole('radio', { name: 'Gemini Live' })).toBeDisabled();
-    await expect(menu.getByRole('radio', { name: 'Groq' })).toBeDisabled();
-    await expect(menu.getByRole('radio', { name: 'Echo demo' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('button', { name: /AI provider/ }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitemradio', { name: 'Gemini Live' })).toHaveAttribute('aria-disabled', 'true');
+    await expect(menu.getByRole('menuitemradio', { name: 'Groq' })).toHaveAttribute('aria-disabled', 'true');
+    await expect(menu.getByRole('menuitemradio', { name: 'Echo demo' })).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Open settings' }).click();
     await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText('never records or stores your audio');

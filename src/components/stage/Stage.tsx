@@ -10,8 +10,8 @@ function StageLoading() {
   return (
     <div className="absolute inset-0 grid place-items-center" aria-hidden="true">
       <div className="flex flex-col items-center gap-3">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
-        <span className="text-xs text-subtle">Loading Leemo…</span>
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-border border-t-brand" />
+        <span className="text-xs text-muted-foreground">Loading Leemo…</span>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { FlaskConical } from 'lucide-react';
 import { TAGLINE } from '@/lib/config';
 import { useAppStore } from '@/store/app-store';
 import { STATE_COLORS, STATE_LABELS } from './state';
@@ -24,7 +25,10 @@ function SessionClock() {
   if (!startedAt || !endsAt || !now) return null;
   const left = endsAt - now;
   return (
-    <span className={`font-mono text-xs tabular-nums ${left < 60_000 ? 'text-warn' : 'text-subtle'}`} title="Session time / limit">
+    <span
+      className={`glass animate-rise rounded-full px-3 py-1.5 font-mono text-xs tabular-nums ${left < 60_000 ? 'text-warn' : 'text-muted-foreground'}`}
+      title="Session time / limit"
+    >
       {formatClock(now - startedAt)} / {formatClock(endsAt - startedAt)}
     </span>
   );
@@ -42,21 +46,22 @@ function StatePill() {
         : state === 'speaking'
           ? 'Leemo is speaking'
           : STATE_LABELS[state];
-  const live = state === 'listening' || state === 'thinking' || state === 'speaking' || state === 'connecting';
+  const live = state !== 'idle' && state !== 'disconnected' && !(muted && state === 'listening');
+  const color = muted && state === 'listening' ? '#71717a' : STATE_COLORS[state];
   return (
-    <div
-      data-testid="state-badge"
-      role="status"
-      aria-live="polite"
-      className="flex h-8 items-center gap-2 rounded-full border border-line bg-panel/85 px-3 text-[13px] font-medium text-fg backdrop-blur"
-    >
-      <span className={`h-2 w-2 rounded-full ${live && !muted ? 'animate-pulse-soft' : ''}`} style={{ background: muted && state === 'listening' ? '#6d6d78' : STATE_COLORS[state] }} />
-      {label}
+    <div data-testid="state-badge" role="status" aria-live="polite" className="glass flex h-8 items-center gap-2 rounded-full px-3 text-[13px] font-medium">
+      <span className="relative flex size-2">
+        {live && <span className="absolute inline-flex size-full animate-ping rounded-full opacity-60" style={{ background: color }} />}
+        <span className="relative inline-flex size-2 rounded-full transition-colors duration-300" style={{ background: color }} />
+      </span>
+      <span key={label} className="animate-rise">
+        {label}
+      </span>
     </div>
   );
 }
 
-/** Latest line of the conversation on the stage (small screens, where the side panel is hidden). */
+/** Latest line of the conversation (small screens, where the side panel is hidden). */
 function Subtitle() {
   const caption = useAppStore((s) => s.caption);
   const enabled = useAppStore((s) => s.settings.captions);
@@ -68,13 +73,14 @@ function Subtitle() {
   }, [caption]);
   if (!enabled || !caption?.text || hiddenAt === caption.at) return null;
   return (
-    <p className="mx-auto line-clamp-3 max-w-xl animate-fade-in rounded-xl border border-line bg-bg/80 px-4 py-2.5 text-center text-sm leading-relaxed text-fg backdrop-blur lg:hidden">
-      {caption.role === 'user' && <span className="mr-1.5 text-muted">You:</span>}
+    <p key={caption.id} className="glass mx-auto line-clamp-3 max-w-xl animate-rise rounded-2xl px-4 py-2.5 text-center text-sm leading-relaxed lg:hidden">
+      {caption.role === 'user' && <span className="mr-1.5 text-muted-foreground">You:</span>}
       {caption.text}
     </p>
   );
 }
 
+/** Overlays inside the free stage area: state, session clock, idle hero, demo notice, subtitles. */
 export function StageOverlay() {
   const state = useAppStore((s) => s.conversation);
   const provider = useAppStore((s) => s.settings.provider);
@@ -82,21 +88,22 @@ export function StageOverlay() {
   const noKeys = providers && !providers.gemini.available && !providers.groq.available;
 
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3 sm:p-4">
+    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
       <div className="flex items-start justify-between gap-3">
         <StatePill />
         <SessionClock />
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {state === 'idle' && (
-          <div className="animate-fade-in text-center">
-            <p className="text-lg font-semibold tracking-tight text-fg sm:text-xl">{TAGLINE}</p>
-            <p className="mt-1 text-sm text-muted">Press the mic and start talking. English, हिन्दी and Hinglish.</p>
+          <div className="animate-rise text-center [text-shadow:0_2px_18px_rgba(0,0,0,0.6)]">
+            <p className="text-xl font-semibold tracking-tight sm:text-2xl">{TAGLINE}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Press the mic and start talking · English, हिन्दी, Hinglish</p>
           </div>
         )}
         {provider === 'demo' && (
-          <p className="mx-auto w-fit rounded-lg border border-warn/25 bg-warn/10 px-3 py-1.5 text-center text-xs text-warn">
+          <p className="glass mx-auto flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-warn">
+            <FlaskConical className="size-3.5" />
             {noKeys ? 'Demo mode: no AI keys are configured on the server. ' : 'Demo mode: '}Leemo repeats what you say. No AI is used.
           </p>
         )}

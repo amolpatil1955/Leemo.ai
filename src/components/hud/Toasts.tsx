@@ -1,6 +1,8 @@
 'use client';
 
 import { CircleAlert, Info, RotateCcw, Settings2, WifiOff, X } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { describeError } from '@/lib/errors';
 import { useConversationActions } from '@/hooks/useConversationActions';
 import { useAppStore } from '@/store/app-store';
@@ -18,57 +20,52 @@ export function Toasts() {
   const wait = error?.retryAfterSeconds;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--safe-top)+64px)] z-30 flex flex-col items-center gap-2 px-3">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--safe-top)+84px)] z-30 flex flex-col items-center gap-2 px-3">
       {!online && (
-        <div className="pointer-events-auto flex animate-slide-up items-center gap-2 rounded-lg border border-line-strong bg-elevated px-3.5 py-2 text-[13px] text-fg shadow-xl shadow-black/40">
-          <WifiOff className="h-4 w-4 text-bad" /> You are offline. Leemo will reconnect when you are back.
-        </div>
+        <Alert className="glass pointer-events-auto w-full max-w-md animate-rise">
+          <WifiOff />
+          <AlertTitle>You are offline</AlertTitle>
+          <AlertDescription>Leemo will reconnect when you are back online.</AlertDescription>
+        </Alert>
       )}
       {error && description && (
-        <div role="alert" className="pointer-events-auto w-full max-w-md animate-slide-up rounded-xl border border-line-strong bg-elevated p-4 shadow-xl shadow-black/40">
-          <div className="flex items-start gap-3">
-            <CircleAlert className="mt-0.5 h-[18px] w-[18px] shrink-0 text-bad" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-fg">{description.title}</p>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-muted">
-                {error.message}
-                {wait ? ` Try again in about ${wait} s.` : ''}
-              </p>
-              {description.action !== 'none' && (
-                <div className="mt-3 flex gap-2">
-                  {description.action === 'retry' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setError(null);
-                        start();
-                      }}
-                      className="flex items-center gap-1.5 rounded-lg bg-fg px-3 py-1.5 text-xs font-semibold text-bg transition hover:bg-white"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" /> Try again
-                    </button>
-                  )}
-                  {description.action === 'settings' && (
-                    <button
-                      type="button"
-                      onClick={() => setSettingsOpen(true)}
-                      className="flex items-center gap-1.5 rounded-lg bg-fg px-3 py-1.5 text-xs font-semibold text-bg transition hover:bg-white"
-                    >
-                      <Settings2 className="h-3.5 w-3.5" /> Open settings
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-            <button type="button" onClick={() => setError(null)} className="btn-icon h-7 w-7" aria-label="Dismiss">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+        <Alert variant="destructive" className="glass pointer-events-auto w-full max-w-md animate-rise pr-10">
+          <CircleAlert />
+          <AlertTitle>{description.title}</AlertTitle>
+          <AlertDescription>
+            <p>
+              {error.message}
+              {wait ? ` Try again in about ${wait} s.` : ''}
+            </p>
+            {description.action !== 'none' && (
+              <div className="mt-2.5 flex gap-2">
+                {description.action === 'retry' && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setError(null);
+                      start();
+                    }}
+                  >
+                    <RotateCcw /> Try again
+                  </Button>
+                )}
+                {description.action === 'settings' && (
+                  <Button size="sm" onClick={() => setSettingsOpen(true)}>
+                    <Settings2 /> Open settings
+                  </Button>
+                )}
+              </div>
+            )}
+          </AlertDescription>
+          <Button variant="ghost" size="icon-sm" onClick={() => setError(null)} aria-label="Dismiss" className="absolute right-2 top-2 text-muted-foreground">
+            <X />
+          </Button>
+        </Alert>
       )}
       {notice && !error && (
-        <div className="flex max-w-md animate-slide-up items-start gap-2 rounded-lg border border-line-strong bg-elevated px-3.5 py-2 text-[13px] text-fg shadow-xl shadow-black/40" role="status">
-          <Info className="mt-px h-4 w-4 shrink-0 text-accent" /> {notice}
+        <div className="glass flex max-w-md animate-rise items-start gap-2 rounded-xl px-3.5 py-2 text-sm" role="status">
+          <Info className="mt-0.5 size-4 shrink-0 text-brand" /> {notice}
         </div>
       )}
     </div>

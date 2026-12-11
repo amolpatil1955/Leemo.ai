@@ -41,8 +41,8 @@ export const sceneCanvas = (page: Page) => page.getByLabel('Leemo, your AI compa
 /** Our error toast (Next.js also renders an empty role="alert" route announcer). */
 /** Opens the provider menu in the top bar and picks a provider. */
 export async function chooseProvider(page: Page, name: RegExp) {
-  await page.getByRole('button', { name: /AI provider/ }).filter({ visible: true }).click();
-  await page.getByRole('radio', { name }).click();
+  await page.getByRole('button', { name: /AI provider/ }).click();
+  await page.getByRole('menuitemradio', { name }).click();
 }
 
 /** The live transcript in the side panel. */

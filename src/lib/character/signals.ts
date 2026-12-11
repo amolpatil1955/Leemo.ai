@@ -17,6 +17,8 @@ export const characterSignals = {
   reaction: null as null | { kind: Reaction; side: 1 | -1; at: number },
   /** Normalized pointer position (-1..1), for eye contact. */
   pointer: { x: 0, y: 0, at: 0 },
+  /** Screen area covered by floating HUD panels (px), so the camera can frame Leemo in the free space. */
+  viewport: { top: 0, right: 0, bottom: 0 },
 };
 
 // Development-only handle for debugging animations from the console / e2e tests.

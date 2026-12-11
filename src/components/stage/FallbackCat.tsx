@@ -89,7 +89,7 @@ export function FallbackCat({ reason }: { reason?: string }) {
         />
         <path d="M100 121 Q100 127 93 128 M100 121 Q100 127 107 128" stroke="#41212f" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
-      {reason && <p className="absolute bottom-24 rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-xs text-muted">{reason}</p>}
+      {reason && <p className="absolute bottom-44 glass rounded-full px-3 py-1.5 text-xs text-muted-foreground">{reason}</p>}
     </div>
   );
 }

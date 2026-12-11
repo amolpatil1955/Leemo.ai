@@ -141,7 +141,7 @@ export class AudioEngine {
       numberOfInputs: 0,
       numberOfOutputs: 1,
       outputChannelCount: [1],
-      processorOptions: { startMs: 60, endHoldMs: 220 },
+      processorOptions: { startMs: 120, rebufferMs: 80, endHoldMs: 260 },
     });
     playback.port.onmessage = (event: MessageEvent<{ type: string; flushed?: boolean }>) => {
       if (event.data.type === 'started') {

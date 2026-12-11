@@ -1,6 +1,11 @@
 'use client';
 
+import { forwardRef } from 'react';
 import { Settings2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { APP_NAME } from '@/lib/config';
 import { useAppStore } from '@/store/app-store';
 import { LogoMark, Wordmark } from './Brand';
@@ -34,36 +39,36 @@ function ConnectionStatus() {
   }
 
   return (
-    <div className="flex h-9 items-center gap-2 rounded-lg px-2.5 text-[13px] text-muted" role="status" aria-live="polite">
-      <span className={`h-2 w-2 rounded-full ${dot} ${pulse ? 'animate-pulse-soft' : ''}`} />
+    <Badge variant="outline" role="status" aria-live="polite" className="h-7 gap-1.5 rounded-full border-border/70 bg-background/30 px-2.5 text-xs font-medium">
+      <span className={`size-1.5 rounded-full ${dot} ${pulse ? 'animate-pulse-soft' : ''}`} />
       <span>{label}</span>
-    </div>
+    </Badge>
   );
 }
 
-export function TopBar() {
+export const TopBar = forwardRef<HTMLElement>(function TopBar(_, ref) {
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-3 pt-[var(--safe-top)] sm:px-5">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <LogoMark className="h-7 w-7 shrink-0" />
-        <h1 className="text-[19px] text-fg" aria-label={APP_NAME}>
+    <header ref={ref} className="glass pointer-events-auto flex h-14 shrink-0 items-center justify-between gap-2 rounded-2xl pl-3 pr-2 sm:pl-4">
+      <div className="flex min-w-0 items-center gap-2">
+        <LogoMark className="size-7 shrink-0" />
+        <h1 className="text-lg text-foreground" aria-label={APP_NAME}>
           <Wordmark />
         </h1>
-        <span className="mx-2 hidden h-5 w-px bg-line md:block" />
-        <div className="hidden md:block">
-          <ProviderMenu />
-        </div>
+        <Separator orientation="vertical" className="mx-1.5 hidden h-5! sm:block" />
+        <ProviderMenu />
       </div>
-      <div className="flex items-center gap-1 sm:gap-2">
-        <div className="md:hidden">
-          <ProviderMenu />
-        </div>
+      <div className="flex items-center gap-1.5">
         <ConnectionStatus />
-        <button type="button" onClick={() => setSettingsOpen(true)} className="btn-icon h-9 w-9" aria-label="Open settings">
-          <Settings2 className="h-[18px] w-[18px]" />
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon-lg" onClick={() => setSettingsOpen(true)} aria-label="Open settings">
+              <Settings2 />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Settings</TooltipContent>
+        </Tooltip>
       </div>
     </header>
   );
-}
+});

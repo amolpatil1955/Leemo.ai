@@ -12,11 +12,21 @@ export interface QualityProfile {
   lampLight: boolean;
 }
 
+/**
+ * Anti-aliasing is always on and resolution never drops to 1x on high-DPI
+ * screens (that is what made edges look broken/pixelated on phones). Lower
+ * tiers save GPU time by dropping shadows and reflections instead.
+ */
 export const PROFILES: Record<QualityTier, QualityProfile> = {
-  high: { tier: 'high', maxDpr: 2, antialias: true, shadows: true, envMap: true, particles: 140, lampLight: true },
-  medium: { tier: 'medium', maxDpr: 1.5, antialias: true, shadows: false, envMap: true, particles: 80, lampLight: true },
-  low: { tier: 'low', maxDpr: 1, antialias: false, shadows: false, envMap: false, particles: 36, lampLight: false },
+  high: { tier: 'high', maxDpr: 2, antialias: true, shadows: true, envMap: true, particles: 0, lampLight: true },
+  medium: { tier: 'medium', maxDpr: 2, antialias: true, shadows: false, envMap: true, particles: 0, lampLight: true },
+  low: { tier: 'low', maxDpr: 1.75, antialias: true, shadows: false, envMap: false, particles: 0, lampLight: false },
 };
+
+/** Lowest pixel ratio the adaptive governor may use on this screen. */
+export function minDpr(devicePixelRatio: number): number {
+  return Math.min(devicePixelRatio, 1.5);
+}
 
 interface DeviceHints {
   cores?: number;
