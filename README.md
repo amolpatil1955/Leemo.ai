@@ -1,6 +1,11 @@
 # leemo. — Your AI Friend Comes Alive.
 
-**Leemo AI** is a voice-first AI companion. You talk out loud, and Leemo, an expressive 3D cat in a cozy room, listens, thinks and answers in real time. Its mouth moves with the AI audio that is actually playing. There's no chat window: the whole app is one game-like screen.
+**Leemo AI** is a voice-first AI companion. You talk out loud, and Leemo, an expressive 3D character in a minimal studio, listens, thinks and answers in real time. Its mouth moves with the AI audio that is actually playing.
+
+The interface is a structured, dark, single-screen app:
+- **Top bar:** brand, AI provider picker (with Real AI / No AI labels), connection status, settings.
+- **Stage:** Leemo, a state pill (Ready / Connecting / Listening / Thinking / Speaking / Disconnected), session timer, and a control bar with a live waveform, volume, the talk/mute button and end call.
+- **Side panel:** the live conversation transcript (memory only) and session details (model, voice, response latency). On phones it opens as a bottom sheet.
 
 - **Two real AI providers behind one interface**
   - **Gemini Live** (default): native speech-to-speech over a WebSocket.
@@ -53,7 +58,8 @@ Mic ─► capture AudioWorklet (16 kHz PCM16, 32 ms frames)
 ```
 
 - **One audio engine, one character system.** All three providers emit the same events: audio, interrupted, thinking, transcript, error. Speaking, listening and thinking come from real signals: playback start/end in the worklet, the socket state, and the VAD. Nothing is simulated.
-- **Gemini Live.** The browser connects straight to Google with a single-use ephemeral token. The token locks the model, voice, persona and VAD settings. Session resumption handles, `goAway`, exponential-backoff reconnects and context-window compression keep long chats alive.
+- **Gemini Live.** The ephemeral token may only contain the setup fields named in its `fieldMask` (the API rejects anything else), so the server locks model, voice, persona and VAD, and the browser adds transcription, compression and resumption. Mic audio spoken while the socket is still connecting is buffered and sent once it is ready.
+- **Gemini Live connection.** The browser connects straight to Google with a single-use ephemeral token. The token locks the model, voice, persona and VAD settings. Session resumption handles, `goAway`, exponential-backoff reconnects and context-window compression keep long chats alive.
 - **Groq pipeline.** Groq offers no realtime WebSocket or ephemeral tokens, so its key stays on the server and each turn is one streamed HTTP request. The LLM output is split into sentences, and the first sentence is spoken while the model is still writing (pipelined TTS). The browser keeps the last 12 turns in memory and sends them with each request; the server stores nothing.
 - **Speech for the Groq pipeline.** Groq's TTS (Orpheus) is English-only. In **Auto** mode the app uses streaming `gemini-3.8-flash-lite-tts` when a Gemini key exists (natural, multilingual, Hindi). Otherwise it uses Orpheus and asks the LLM to answer Hindi in Roman-script Hinglish so the voice can read it. You can pick the engine in Settings.
 - **Lip-sync.** Neither provider returns visemes. Leemo's mouth is driven every frame by formant-band analysis of the real playback signal, mapped to `open / wide / round` morph targets. It follows exactly what you hear and closes as soon as playback stops or is interrupted.
@@ -63,7 +69,7 @@ Mic ─► capture AudioWorklet (16 kHz PCM16, 32 ms frames)
 
 | Role | Default | Notes |
 | --- | --- | --- |
-| Gemini speech-to-speech | `gemini-3.8-live` | GA native-audio Live model; auto language detection incl. Hindi |
+| Gemini speech-to-speech | `gemini-4-live` | Native-audio Live model; fastest first audio in our tests (~0.4 s vs ~0.9 s for `gemini-3.8-live`); auto language detection incl. Hindi |
 | Groq chat | `openai/gpt-oss-120b` | `reasoning_effort: low`, reasoning hidden. Llama models are Enterprise-only since Aug 2026 |
 | Groq speech-to-text | `whisper-large-v3-turbo` | `verbose_json` plus a hallucination filter for silence |
 | Groq TTS | `canopylabs/orpheus-v1-english` | English only, 200 chars/request. You may need to accept the model terms in the Groq console |
@@ -201,7 +207,8 @@ Serve it over HTTPS (browsers only allow microphone access on secure origins). M
 
 - **"Microphone blocked"**: allow the mic from the lock icon in the address bar, then press *Try again*.
 - **Leemo interrupts itself on speakers**: keep *Echo guard* on (Settings → Microphone), or use headphones.
-- **Groq TTS errors or `model_terms_required`**: accept the Orpheus model terms in the Groq console. The free tier allows only about 100 TTS requests/day, so prefer the Gemini TTS engine (Auto does this when a Gemini key exists).
+- **Groq TTS errors or `model_terms_required`**: accept the Orpheus model terms in the Groq console (https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english). Until then the app automatically uses the Gemini voice instead and shows a one-time notice.
+- **Works locally but not on your hosting**: `.env` is never deployed. Add `GEMINI_API_KEY`, `GROQ_API_KEY` and `SESSION_SECRET` in your host's environment settings (e.g. Vercel → Project → Settings → Environment Variables) and redeploy. The provider picker shows "Not configured" when the server has no key. The free tier allows only about 100 TTS requests/day, so prefer the Gemini TTS engine (Auto does this when a Gemini key exists).
 - **"AI quota exhausted"**: the provider's daily limit was reached. Switch provider in Settings or try later.
 - **Low frame rate**: set Graphics to *Low* in Settings. *Auto* also lowers resolution by itself when the frame rate drops.
 

@@ -180,6 +180,30 @@ describe('POST /api/groq/turn', () => {
     expect(events.some((e) => e.t === 'notice')).toBe(true);
   });
 
+  it('falls back to the other voice engine when one fails (e.g. Orpheus terms not accepted)', async () => {
+    const calls = mockUpstreams(['Hello there! ', 'How are you?']);
+    const base = (globalThis.fetch as unknown as { getMockImplementation(): (url: string, init: RequestInit) => Promise<Response> }).getMockImplementation();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (url.endsWith('/audio/speech')) {
+          calls.push(url);
+          return Response.json({ error: { message: 'requires terms acceptance', code: 'model_terms_required' } }, { status: 400 });
+        }
+        return base(url, init);
+      }),
+    );
+    const form = utterance();
+    form.set('tts', 'groq');
+    const events = await collect(readNdjson<TurnEvent>((await postTurn(turnRequest(form))).body!));
+    expect(events.filter((e) => e.t === 'audio').length).toBeGreaterThan(0);
+    const notices = events.filter((e) => e.t === 'notice') as Array<{ message: string }>;
+    expect(notices).toHaveLength(1);
+    expect(notices[0].message).toMatch(/Groq Orpheus voice is unavailable.*Gemini/);
+    // Only the chunks already synthesizing in parallel (lookahead 2) try Orpheus; later ones go straight to Gemini.
+    expect(calls.filter((u) => u.endsWith('/audio/speech')).length).toBeLessThanOrEqual(2);
+  });
+
   it('requires a valid session token', async () => {
     const res = await postTurn(turnRequest(utterance(), { 'x-leemo-session': 'forged.token' }));
     expect(res.status).toBe(401);

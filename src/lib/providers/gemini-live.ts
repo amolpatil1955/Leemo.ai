@@ -60,6 +60,8 @@ export class GeminiLiveProvider implements RealtimeProvider {
   private generating = false;
   private goAwayTimer: ReturnType<typeof setTimeout> | null = null;
   private inputActive = true;
+  /** Mic audio captured before the socket is ready (so the first words are not lost). */
+  private pending: Int16Array[] = [];
 
   constructor(
     private readonly events: ProviderEvents,
@@ -111,6 +113,7 @@ export class GeminiLiveProvider implements RealtimeProvider {
             this.ready = true;
             this.attempt = 0;
             this.events.status('ready');
+            this.flushPending();
             resolve();
           }
           this.handle(message);
@@ -257,15 +260,32 @@ export class GeminiLiveProvider implements RealtimeProvider {
   }
 
   sendAudio(pcm: Int16Array): void {
-    if (!this.ready || !this.inputActive || this.ws?.readyState !== 1) return;
-    this.ws.send(
+    if (!this.inputActive) return;
+    if (!this.ready || this.ws?.readyState !== 1) {
+      // Keep up to ~4 s while connecting / reconnecting.
+      this.pending.push(pcm);
+      if (this.pending.length > 125) this.pending.shift();
+      return;
+    }
+    this.sendFrame(pcm);
+  }
+
+  private sendFrame(pcm: Int16Array): void {
+    this.ws?.send(
       JSON.stringify({ realtimeInput: { audio: { data: int16ToBase64(pcm), mimeType: `audio/pcm;rate=${MIC_SAMPLE_RATE}` } } }),
     );
+  }
+
+  private flushPending(): void {
+    const frames = this.pending;
+    this.pending = [];
+    for (const frame of frames) this.sendFrame(frame);
   }
 
   setInputActive(active: boolean): void {
     if (this.inputActive === active) return;
     this.inputActive = active;
+    if (!active) this.pending = [];
     // Muting: tell the server the stream paused so it finalises the current turn.
     if (!active && this.ready && this.ws?.readyState === 1) {
       this.ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));

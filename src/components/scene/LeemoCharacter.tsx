@@ -7,7 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { getAudioEngine } from '@/lib/audio/audio-engine';
 import { reactionForPart } from '@/lib/character/animation';
 import { characterSignals, triggerReaction } from '@/lib/character/signals';
-import { emitBurst } from '@/components/hud/TapBurst';
+import { emitTap } from '@/components/hud/TapRipple';
 import { LeemoRig } from './leemo-rig';
 import { CUSHION_TOP } from './Room';
 
@@ -46,11 +46,7 @@ export function LeemoCharacter({ shadows }: { shadows: boolean }) {
     event.stopPropagation();
     const { kind, side } = reactionForPart(event.object.name);
     triggerReaction(kind, side);
-    emitBurst({
-      x: event.nativeEvent.clientX,
-      y: event.nativeEvent.clientY,
-      kind: kind === 'pat' || kind === 'tickle' || kind === 'highfive' ? 'heart' : 'star',
-    });
+    emitTap(event.nativeEvent.clientX, event.nativeEvent.clientY);
   };
 
   return (

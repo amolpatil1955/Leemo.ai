@@ -71,32 +71,33 @@ const gauss = (d, c, w) => {
 };
 const mix = (a, b, t) => a.clone().lerp(b, clamp01(t));
 
+// Graphite fur, cool silver muzzle, amber eyes, indigo accent collar.
 const PALETTE = {
-  fur: col('#F3C283'),
-  furDark: col('#D98C4A'),
-  cream: col('#FFF4E3'),
-  pink: col('#F59CB8'),
-  nose: col('#EC7598'),
-  eyeWhite: col('#FFFFFF'),
-  iris: col('#25C9BA'),
-  irisDeep: col('#0B5F6B'),
-  irisLight: col('#A6F7EC'),
-  pupil: col('#130A21'),
-  mouth: col('#5B1331'),
-  tongue: col('#F27A9C'),
-  collar: col('#7C3AED'),
-  gem: col('#A5F3FC'),
-  gemGlow: col('#22D3EE'),
-  gold: col('#FCD34D'),
-  line: col('#41212F'),
-  whisker: col('#FFF9F1'),
+  fur: col('#5E6472'),
+  furDark: col('#454A56'),
+  cream: col('#C6CBD5'),
+  pink: col('#B88C99'),
+  nose: col('#A9727F'),
+  eyeWhite: col('#F3F1EC'),
+  iris: col('#E2A33A'),
+  irisDeep: col('#8A4F10'),
+  irisLight: col('#F7D57E'),
+  pupil: col('#0B0B10'),
+  mouth: col('#3A1822'),
+  tongue: col('#C9707F'),
+  collar: col('#6A59F0'),
+  gem: col('#C7D2FE'),
+  gemGlow: col('#818CF8'),
+  gold: col('#C9CCD6'),
+  line: col('#23242B'),
+  whisker: col('#E6E8EE'),
 };
 
 const furParams = {
-  roughness: 0.84,
-  sheen: 0.75,
-  sheenRoughness: 0.42,
-  sheenColor: col('#FFE6C4'),
+  roughness: 0.8,
+  sheen: 0.35,
+  sheenRoughness: 0.5,
+  sheenColor: col('#8F97AB'),
 };
 
 const MAT = {
@@ -111,9 +112,9 @@ const MAT = {
     name: 'Cream',
     color: PALETTE.cream,
     roughness: 0.86,
-    sheen: 0.6,
+    sheen: 0.3,
     sheenRoughness: 0.5,
-    sheenColor: col('#FFFFFF'),
+    sheenColor: col('#B8BFCC'),
   }),
   pink: new THREE.MeshStandardMaterial({ name: 'Pink', color: PALETTE.pink, roughness: 0.55 }),
   nose: new THREE.MeshStandardMaterial({ name: 'Nose', color: PALETTE.nose, roughness: 0.35 }),
@@ -123,7 +124,7 @@ const MAT = {
     color: 0xffffff,
     vertexColors: true,
     roughness: 0.12,
-    emissive: col('#0A4D4F'),
+    emissive: col('#4A2A06'),
     emissiveIntensity: 0.6,
   }),
   pupil: new THREE.MeshStandardMaterial({ name: 'Pupil', color: PALETTE.pupil, roughness: 0.1 }),
@@ -146,7 +147,7 @@ const MAT = {
     name: 'Blush',
     color: col('#FF7FA8'),
     transparent: true,
-    opacity: 0.32,
+    opacity: 0,
     depthWrite: false,
   }),
   whisker: new THREE.MeshStandardMaterial({ name: 'Whisker', color: PALETTE.whisker, roughness: 0.4 }),
@@ -764,7 +765,7 @@ function buildEye(side) {
   eye.rotateZ(0.08 * side);
 
   const ball = group(`EyeBall${tag}`);
-  ball.scale.set(0.132, 0.158, 0.086);
+  ball.scale.set(0.12, 0.142, 0.082);
   eye.add(ball);
   ball.add(mesh(`EyeWhite${tag}`, finalize(new THREE.SphereGeometry(1, 40, 28)), MAT.eyeWhite));
 
@@ -783,7 +784,11 @@ function buildEye(side) {
     return c;
   });
   look.add(mesh(`Iris${tag}`, finalize(irisGeo), MAT.iris));
-  look.add(mesh(`Pupil${tag}`, finalize(cap(1.026, 0.33, 32, 8)), MAT.pupil));
+  const pupil = deform(cap(1.026, 0.36, 32, 8), (p) => {
+    p.x *= 0.5;
+    p.setLength(1.026);
+  });
+  look.add(mesh(`Pupil${tag}`, finalize(pupil), MAT.pupil));
 
   // Highlights stay put (lighting), and are covered by the lids when blinking.
   const addHighlight = (name, dir, r) => {

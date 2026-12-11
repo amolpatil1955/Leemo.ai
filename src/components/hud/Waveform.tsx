@@ -2,22 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import { getAudioEngine } from '@/lib/audio/audio-engine';
-import { useAppStore, type ConversationState } from '@/store/app-store';
-
-const COLORS: Record<ConversationState, [string, string]> = {
-  idle: ['#a78bfa', '#60a5fa'],
-  connecting: ['#818cf8', '#a78bfa'],
-  listening: ['#22d3ee', '#60a5fa'],
-  thinking: ['#c084fc', '#818cf8'],
-  speaking: ['#f472b6', '#a78bfa'],
-  disconnected: ['#94a3b8', '#64748b'],
-};
+import { useAppStore } from '@/store/app-store';
+import { STATE_COLORS } from './state';
 
 /**
- * Real-time waveform: the microphone while listening, Leemo's actual
- * playback while speaking. Drawn on a canvas in rAF (no React re-renders).
+ * Real-time waveform: your microphone while listening, Leemo's actual
+ * playback while speaking. Canvas + rAF, no React re-renders.
  */
-export function Waveform() {
+export function Waveform({ className = '' }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const state = useAppStore((s) => s.conversation);
   const muted = useAppStore((s) => s.micMuted);
@@ -41,6 +33,7 @@ export function Waveform() {
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
 
+    const color = STATE_COLORS[state];
     const draw = () => {
       raf = requestAnimationFrame(draw);
       if (document.hidden) return;
@@ -49,55 +42,38 @@ export function Waveform() {
       ctx.clearRect(0, 0, w, h);
 
       const analyser = state === 'speaking' ? engine.outputAnalyser : state === 'listening' && !muted ? engine.micAnalyser : null;
-      const points = 96;
-      const values = new Float32Array(points);
+      const bars = Math.max(24, Math.min(72, Math.floor(w / (6 * (window.devicePixelRatio || 1)))));
+      const values = new Float32Array(bars);
       let peak = 0;
       if (analyser) {
-        if (data.length !== analyser.fftSize) data = new Uint8Array(analyser.fftSize);
-        analyser.getByteTimeDomainData(data);
-        const step = data.length / points;
-        for (let i = 0; i < points; i++) {
-          const v = (data[Math.floor(i * step)] - 128) / 128;
-          values[i] = v;
-          peak = Math.max(peak, Math.abs(v));
+        if (data.length !== analyser.frequencyBinCount) data = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(data);
+        // Voice band only (~80 Hz – 5 kHz), mirrored so the waveform is symmetric.
+        const usable = Math.floor(data.length * 0.22);
+        const half = Math.ceil(bars / 2);
+        for (let i = 0; i < half; i++) {
+          const v = data[Math.floor((i / half) * usable)] / 255;
+          values[half - 1 - i] = v;
+          values[bars - half + i] = v;
+          peak = Math.max(peak, v);
         }
-        amp += (Math.min(1, peak * 2.2) - amp) * 0.3;
-      } else {
-        amp += (0 - amp) * 0.15;
       }
+      amp += ((analyser ? Math.min(1, peak * 1.4) : 0) - amp) * 0.25;
 
-      const [c1, c2] = COLORS[state];
-      const gradient = ctx.createLinearGradient(0, 0, w, 0);
-      gradient.addColorStop(0, 'rgba(255,255,255,0)');
-      gradient.addColorStop(0.18, c1);
-      gradient.addColorStop(0.82, c2);
-      gradient.addColorStop(1, 'rgba(255,255,255,0)');
-
+      const gap = Math.max(2, Math.round(w / bars / 3));
+      const barW = (w - gap * (bars - 1)) / bars;
       const mid = h / 2;
-      // Keep the waveform's shape but scale its height by the smoothed level.
-      const gain = ((h / 2) * 0.9 * amp) / Math.max(peak, 0.02);
-      const path = () => {
+      ctx.fillStyle = color;
+      for (let i = 0; i < bars; i++) {
+        const v = analyser ? values[i] * (0.35 + 0.65 * amp) : 0;
+        const bh = Math.max(barW, v * h * 0.95);
+        const x = i * (barW + gap);
+        ctx.globalAlpha = analyser ? 0.35 + 0.65 * v : 0.22;
         ctx.beginPath();
-        for (let i = 0; i < points; i++) {
-          const x = (i / (points - 1)) * w;
-          // Taper the ends so the line floats in from the edges.
-          const taper = Math.sin((i / (points - 1)) * Math.PI);
-          const y = mid + (analyser ? values[i] * gain : 0) * taper;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-      };
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.globalAlpha = 0.28;
-      ctx.lineWidth = Math.max(4, h * 0.14);
-      ctx.strokeStyle = gradient;
-      path();
-      ctx.stroke();
+        ctx.roundRect(x, mid - bh / 2, barW, bh, barW / 2);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
-      ctx.lineWidth = Math.max(1.5, h * 0.045);
-      path();
-      ctx.stroke();
     };
     raf = requestAnimationFrame(draw);
     return () => {
@@ -106,5 +82,5 @@ export function Waveform() {
     };
   }, [state, muted]);
 
-  return <canvas ref={canvasRef} className="h-12 w-full max-w-[520px] sm:h-14" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className={`h-9 w-full ${className}`} aria-hidden="true" />;
 }

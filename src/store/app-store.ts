@@ -69,9 +69,15 @@ interface AppState {
   error: AppError | null;
   notice: string | null;
   caption: Caption | null;
+  /** Conversation transcript (memory only, never persisted). */
+  transcript: Caption[];
   settingsOpen: boolean;
   privacyOpen: boolean;
+  transcriptOpen: boolean;
+  sessionStartedAt: number | null;
   sessionEndsAt: number | null;
+  /** Time from the end of the user's turn to Leemo's first audible audio. */
+  lastLatencyMs: number | null;
 
   updateSettings(patch: Partial<Settings>): void;
   setConversation(state: ConversationState): void;
@@ -82,9 +88,13 @@ interface AppState {
   setError(error: AppError | null): void;
   setNotice(notice: string | null): void;
   setCaption(caption: Caption | null): void;
+  clearTranscript(): void;
   setSettingsOpen(open: boolean): void;
   setPrivacyOpen(open: boolean): void;
+  setTranscriptOpen(open: boolean): void;
+  setSession(startedAt: number | null, endsAt: number | null): void;
   setSessionEndsAt(at: number | null): void;
+  setLastLatency(ms: number | null): void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -102,9 +112,13 @@ export const useAppStore = create<AppState>()(
       error: null,
       notice: null,
       caption: null,
+      transcript: [],
       settingsOpen: false,
       privacyOpen: false,
+      transcriptOpen: false,
+      sessionStartedAt: null,
       sessionEndsAt: null,
+      lastLatencyMs: null,
 
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       setConversation: (conversation) => set({ conversation }),
@@ -114,10 +128,20 @@ export const useAppStore = create<AppState>()(
       setProviders: (providers, failed = false) => set({ providers, providersError: failed }),
       setError: (error) => set({ error }),
       setNotice: (notice) => set({ notice }),
-      setCaption: (caption) => set({ caption }),
+      setCaption: (caption) =>
+        set((s) => {
+          if (!caption) return { caption };
+          const index = s.transcript.findIndex((t) => t.id === caption.id);
+          const transcript = index >= 0 ? s.transcript.map((t, i) => (i === index ? caption : t)) : [...s.transcript, caption].slice(-100);
+          return { caption, transcript };
+        }),
+      clearTranscript: () => set({ transcript: [], caption: null }),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
       setPrivacyOpen: (privacyOpen) => set({ privacyOpen }),
+      setTranscriptOpen: (transcriptOpen) => set({ transcriptOpen }),
+      setSession: (sessionStartedAt, sessionEndsAt) => set({ sessionStartedAt, sessionEndsAt }),
       setSessionEndsAt: (sessionEndsAt) => set({ sessionEndsAt }),
+      setLastLatency: (lastLatencyMs) => set({ lastLatencyMs }),
     }),
     {
       name: 'leemo-settings',
@@ -134,6 +158,11 @@ export const useAppStore = create<AppState>()(
     },
   ),
 );
+
+// Development-only handle for debugging / screenshots.
+if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+  (window as unknown as { __leemoStore?: unknown }).__leemoStore = useAppStore;
+}
 
 /** Non-reactive accessor for imperative code. */
 export const appStore = {

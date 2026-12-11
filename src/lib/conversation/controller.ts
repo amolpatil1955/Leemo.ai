@@ -39,6 +39,9 @@ export class ConversationController {
   private thinkingTimer: ReturnType<typeof setTimeout> | null = null;
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribeVolume: (() => void) | null = null;
+  private captionSeq = 0;
+  /** When the user's turn ended (for response-latency measurement). */
+  private turnEndedAt: number | null = null;
 
   constructor(
     private readonly engine: AudioEngine = getAudioEngine(),
@@ -129,7 +132,8 @@ export class ConversationController {
     characterSignals.userLevel = 0;
     characterSignals.userSpeaking = false;
     this.store.setConnection(error ? 'error' : 'idle');
-    this.store.setSessionEndsAt(null);
+    this.store.setSession(null, null);
+    this.turnEndedAt = null;
     this.store.setError(error);
     this.setState(error ? 'disconnected' : 'idle');
   }
@@ -181,6 +185,7 @@ export class ConversationController {
       },
       interrupted: () => {
         if (!live()) return;
+        this.turnEndedAt = null;
         this.replyStreaming = false;
         this.engine.flush();
         this.clearThinking();
@@ -235,6 +240,10 @@ export class ConversationController {
 
   private onPlaybackStart(gen: number): void {
     if (gen !== this.generation) return;
+    if (this.turnEndedAt !== null) {
+      this.store.setLastLatency(Date.now() - this.turnEndedAt);
+      this.turnEndedAt = null;
+    }
     this.clearThinking();
     this.setState('speaking');
   }
@@ -248,6 +257,7 @@ export class ConversationController {
   }
 
   private enterThinking(): void {
+    this.turnEndedAt ??= Date.now();
     this.setState('thinking');
     this.clearThinking();
     this.thinkingTimer = setTimeout(() => {
@@ -266,16 +276,16 @@ export class ConversationController {
     if (final) {
       const full = text.trim() || (current?.role === role ? current.text : '');
       if (full) {
-        const id = current && current.role === role && !current.final ? current.id : (current?.id ?? 0) + 1;
+        const id = current && current.role === role && !current.final ? current.id : ++this.captionSeq;
         this.store.setCaption({ id, role, text: full, final: true, at: now });
       }
       return;
     }
     if (!text) return;
     if (!current || current.role !== role || current.final) {
-      this.store.setCaption({ id: (current?.id ?? 0) + 1, role, text: text.trimStart(), final: false, at: now });
+      this.store.setCaption({ id: ++this.captionSeq, role, text: text.trimStart(), final: false, at: now });
     } else {
-      this.store.setCaption({ ...current, text: (current.text + text).slice(-400), at: now });
+      this.store.setCaption({ ...current, text: (current.text + text).slice(-4000), at: now });
     }
   }
 
@@ -288,7 +298,7 @@ export class ConversationController {
   private startTimers(gen: number): void {
     const maxSeconds = this.store.providers?.maxSessionSeconds ?? 15 * 60;
     const endsAt = Date.now() + maxSeconds * 1000;
-    this.store.setSessionEndsAt(endsAt);
+    this.store.setSession(Date.now(), endsAt);
     this.sessionTimer = setTimeout(() => this.fail(new AppError('session-limit'), gen), maxSeconds * 1000);
     this.lastUserSpeechAt = Date.now();
     this.idleTimer = setInterval(() => {

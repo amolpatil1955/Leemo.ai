@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Lock, Mic, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { KeyRound, Mic, ShieldCheck, Waves, X } from 'lucide-react';
 import { PROVIDER_LABELS } from '@/lib/config';
 import { getConversationController } from '@/lib/conversation/controller';
 import { useAppStore } from '@/store/app-store';
@@ -10,7 +10,6 @@ import { useAppStore } from '@/store/app-store';
 export function PrivacyDialog() {
   const open = useAppStore((s) => s.privacyOpen);
   const setOpen = useAppStore((s) => s.setPrivacyOpen);
-  const accepted = useAppStore((s) => s.settings.privacyAccepted);
   const provider = useAppStore((s) => s.settings.provider);
   const update = useAppStore((s) => s.updateSettings);
   const primaryRef = useRef<HTMLButtonElement>(null);
@@ -33,61 +32,47 @@ export function PrivacyDialog() {
 
   const destination =
     provider === 'demo'
-      ? 'In the Echo demo your voice is processed only on this device.'
+      ? 'In demo mode your voice is processed only on this device.'
       : provider === 'gemini'
-        ? 'Your voice streams securely to Google Gemini only while a conversation is active.'
-        : 'Each thing you say is sent securely to Groq (and Google for multilingual speech) only while a conversation is active.';
+        ? 'Your voice is streamed securely to Google Gemini while a conversation is active.'
+        : 'Each thing you say is sent securely to Groq (and Google for multilingual speech) while a conversation is active.';
+
+  const items = [
+    { icon: Mic, text: 'Leemo only listens during a conversation. You can mute or end it at any time.' },
+    { icon: Waves, text: `${destination} Current provider: ${PROVIDER_LABELS[provider].name}.` },
+    { icon: ShieldCheck, text: 'Leemo AI does not record or store your audio or conversations.' },
+    { icon: KeyRound, text: 'API keys stay on the server. Your browser only receives short-lived session credentials.' },
+  ];
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
-      <div className="glass w-full max-w-md animate-fade-up rounded-3xl p-6">
-        <div className="flex items-start justify-between">
-          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-sky-500 shadow-lg">
-            <Mic className="h-6 w-6 text-white" />
-          </div>
-          <button type="button" onClick={() => setOpen(false)} className="rounded-full p-1.5 text-white/50 hover:text-white" aria-label="Close">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <h2 id="privacy-title" className="mt-4 font-display text-2xl font-bold text-white">
-          {accepted ? 'Microphone & privacy' : 'Ready to meet Leemo?'}
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+      <div className="relative w-full max-w-[440px] animate-slide-up rounded-2xl border border-line-strong bg-panel p-6 shadow-2xl shadow-black/60">
+        <button type="button" onClick={() => setOpen(false)} className="btn-icon absolute right-4 top-4 h-8 w-8" aria-label="Close">
+          <X className="h-[18px] w-[18px]" />
+        </button>
+        <h2 id="privacy-title" className="text-lg font-semibold tracking-tight text-fg">
+          Ready to meet Leemo?
         </h2>
-        <p className="mt-1 text-sm text-white/70">Leemo talks with you by voice, so it needs your microphone.</p>
-        <ul className="mt-5 space-y-3 text-sm text-white/80">
-          <li className="flex gap-3">
-            <Mic className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
-            <span>Leemo only listens during a conversation. Mute or end it anytime.</span>
-          </li>
-          <li className="flex gap-3">
-            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-fuchsia-300" />
-            <span>
-              {destination} Current mode: <strong className="text-white">{PROVIDER_LABELS[provider].name}</strong>.
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-            <span>Leemo AI does not record or store your audio or conversations. Nothing is saved after you hang up.</span>
-          </li>
-          <li className="flex gap-3">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
-            <span>API keys stay on our server. Your browser only gets short-lived session credentials.</span>
-          </li>
+        <p className="mt-1 text-sm text-muted">Leemo talks with you by voice, so it needs access to your microphone.</p>
+        <ul className="mt-5 space-y-3.5">
+          {items.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex gap-3 text-[13px] leading-relaxed text-fg/90">
+              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+              <span>{text}</span>
+            </li>
+          ))}
         </ul>
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2.5 text-sm font-medium text-muted transition hover:bg-elevated hover:text-fg">
+            Not now
+          </button>
           <button
             ref={primaryRef}
             type="button"
             onClick={accept}
-            className="brand-gradient flex-1 rounded-full px-5 py-3 text-sm font-bold text-white shadow-[0_10px_30px_-8px_rgba(139,92,246,0.8)] transition hover:brightness-110 active:scale-[0.98]"
+            className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-strong active:scale-[0.98]"
           >
-            {accepted ? 'Start talking' : 'Allow microphone & start'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="rounded-full px-5 py-3 text-sm font-semibold text-white/70 transition hover:bg-white/5 hover:text-white"
-          >
-            Not now
+            Allow microphone & start
           </button>
         </div>
       </div>

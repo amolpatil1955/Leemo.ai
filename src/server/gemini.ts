@@ -14,8 +14,8 @@ export interface LiveSetupOptions {
 }
 
 /**
- * BidiGenerateContentSetup for native-audio Live models. Note for
- * gemini-3.8-live: no thinkingConfig / affective dialog / proactivity fields.
+ * BidiGenerateContentSetup for native-audio Live models (gemini-4-live,
+ * gemini-3.8-live): no thinkingConfig / affective dialog / proactivity fields.
  */
 export function buildLiveSetup({ model, voice, systemInstruction }: LiveSetupOptions): Record<string, unknown> {
   return {
@@ -54,6 +54,18 @@ export const LOCKED_FIELDS = [
   'realtimeInputConfig',
 ].join(',');
 
+/**
+ * The part of the setup bound into the token. The API rejects a token whose
+ * setup contains any field that is not listed in the field mask
+ * ("BidiGenerateContentSetup contains fields that are not specified in
+ * field_mask"), so only the locked fields are sent here; the browser sends
+ * the full setup over the WebSocket.
+ */
+export function lockedSetup(setup: Record<string, unknown>): Record<string, unknown> {
+  const { model, generationConfig, systemInstruction, realtimeInputConfig } = setup;
+  return { model, generationConfig, systemInstruction, realtimeInputConfig };
+}
+
 export interface MintedToken {
   token: string;
   expiresAt: number;
@@ -76,7 +88,7 @@ export async function mintLiveToken(options: {
       uses: 1,
       expireTime: new Date(expiresAt).toISOString(),
       newSessionExpireTime: new Date(now + 90_000).toISOString(),
-      bidiGenerateContentSetup: options.setup,
+      bidiGenerateContentSetup: lockedSetup(options.setup),
       fieldMask: LOCKED_FIELDS,
     }),
     signal: options.signal,

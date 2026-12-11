@@ -141,14 +141,17 @@ describe('Gemini server helpers', () => {
   it('mints ephemeral tokens with the raw v1beta REST shape', async () => {
     const fetchMock = vi.fn(async () => Response.json({ name: 'auth_tokens/abc' }));
     vi.stubGlobal('fetch', fetchMock);
-    const minted = await mintLiveToken({ apiKey: 'k', setup: { model: 'models/m' }, sessionSeconds: 600, now: 0 });
+    const setup = buildLiveSetup({ model: 'm', voice: 'Puck', systemInstruction: 'hi' });
+    const minted = await mintLiveToken({ apiKey: 'k', setup, sessionSeconds: 600, now: 0 });
     expect(minted.token).toBe('auth_tokens/abc');
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/auth_tokens');
     expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('k');
     const body = JSON.parse(init.body as string);
     expect(body.uses).toBe(1);
-    expect(body.bidiGenerateContentSetup).toEqual({ model: 'models/m' });
+    // Every field in the token's setup must be covered by the field mask (live API rule).
+    expect(Object.keys(body.bidiGenerateContentSetup).sort()).toEqual(['generationConfig', 'model', 'realtimeInputConfig', 'systemInstruction']);
+    expect(body.bidiGenerateContentSetup.inputAudioTranscription).toBeUndefined();
     expect(body.liveConnectConstraints).toBeUndefined();
     expect(body.fieldMask).toBe(LOCKED_FIELDS);
     expect(new Date(body.newSessionExpireTime).getTime()).toBe(90_000);

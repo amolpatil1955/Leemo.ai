@@ -17,7 +17,7 @@ export function serverEnv() {
   return {
     geminiApiKey: str('GEMINI_API_KEY'),
     groqApiKey: str('GROQ_API_KEY'),
-    geminiLiveModel: str('GEMINI_LIVE_MODEL', 'gemini-3.8-live'),
+    geminiLiveModel: str('GEMINI_LIVE_MODEL', 'gemini-4-live'),
     geminiTtsModel: str('GEMINI_TTS_MODEL', 'gemini-3.8-flash-lite-tts'),
     groqChatModel: str('GROQ_CHAT_MODEL', 'openai/gpt-oss-120b'),
     groqSttModel: str('GROQ_STT_MODEL', 'whisper-large-v3-turbo'),

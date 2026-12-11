@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { badge, mockProviders, sceneCanvas, startConversation, toast, toneBase64 } from './mocks';
+import { badge, chooseProvider, mockProviders, sceneCanvas, startConversation, toast, toneBase64, transcript } from './mocks';
 
 test.describe('shell & branding', () => {
   test('renders the Leemo AI experience', async ({ page }) => {
@@ -7,7 +7,9 @@ test.describe('shell & branding', () => {
     await expect(page).toHaveTitle(/Leemo AI — Your AI Friend Comes Alive\./);
     await expect(page.getByRole('heading', { name: 'Leemo AI' })).toContainText('leemo.');
     await expect(page.getByText('Online', { exact: true })).toBeVisible();
-    await expect(page.getByText('Demo mode · no AI keys configured').first()).toBeVisible();
+    await expect(page.getByText(/no AI keys are configured/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'AI provider: Echo demo' }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Conversation' })).toBeVisible();
     await expect(sceneCanvas(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start talking to Leemo' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'End conversation' })).toBeDisabled();
@@ -27,7 +29,7 @@ test.describe('shell & branding', () => {
     await page.waitForTimeout(3000); // model load
     const box = (await sceneCanvas(page).boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.33);
-    await expect(page.locator('svg.animate-float-up').first()).toBeAttached();
+    await expect(page.getByTestId('tap-ripple').first()).toBeAttached();
   });
 });
 
@@ -136,11 +138,13 @@ test.describe('Gemini Live (mocked WebSocket)', () => {
     });
 
     await page.goto('/');
-    await expect(page.getByText('Real AI · Gemini Live').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'AI provider: Gemini Live' }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByTestId('mode-badge').filter({ visible: true })).toHaveText('Real AI');
     await startConversation(page);
     await expect(page.getByText('Live', { exact: true })).toBeVisible();
     await expect(badge(page)).toContainText('Leemo is speaking', { timeout: 20_000 });
-    await expect(page.getByText('Namaste! Kaise ho?')).toBeVisible();
+    await expect(transcript(page).getByText('Namaste! Kaise ho?')).toBeVisible();
+    await expect(transcript(page).getByText('Namaste Leemo')).toBeVisible();
     // Interruption flushes the remaining ~2.5 s of audio immediately.
     await expect(badge(page)).toContainText('Listening', { timeout: 3_000 });
 
@@ -167,9 +171,18 @@ test.describe('Gemini Live (mocked WebSocket)', () => {
         if (id === 1) setTimeout(() => ws.close({ code: 1011, reason: 'Internal error' }), 800);
       });
     });
+    // Record every status text change: the reconnect can complete in well under a second.
+    await page.addInitScript(() => {
+      const log: string[] = ((window as unknown as { __statusLog: string[] }).__statusLog = []);
+      new MutationObserver(() => {
+        for (const el of document.querySelectorAll('[role="status"]')) log.push(el.textContent ?? '');
+      }).observe(document, { subtree: true, childList: true, characterData: true });
+    });
     await page.goto('/');
     await startConversation(page);
-    await expect(page.getByText(/Reconnecting/).first()).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __statusLog: string[] }).__statusLog.join('|')), { timeout: 15_000 })
+      .toContain('Reconnecting');
     await expect(page.getByText('Live', { exact: true })).toBeVisible({ timeout: 15_000 });
     expect(setups[1].sessionResumption).toEqual({ handle: 'h1' });
   });
@@ -206,17 +219,17 @@ test.describe('Groq pipeline (mocked API)', () => {
     });
 
     await page.goto('/');
+    await chooseProvider(page, /Groq/);
+    await expect(page.getByRole('button', { name: 'AI provider: Groq' }).filter({ visible: true })).toBeVisible();
     await page.getByRole('button', { name: 'Open settings' }).click();
-    const settings = page.getByRole('dialog', { name: 'Settings' });
-    await settings.getByRole('radio', { name: /Groq/ }).click();
-    await expect(settings.getByLabel('Speech engine')).toBeVisible();
-    await settings.getByRole('button', { name: 'Close settings' }).first().click();
-    await expect(page.getByText('Real AI · Groq').first()).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Settings' }).getByLabel('Speech engine')).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await startConversation(page);
     await expect(badge(page)).toContainText(/Thinking|Leemo is speaking/, { timeout: 20_000 });
     await expect(badge(page)).toContainText('Leemo is speaking', { timeout: 20_000 });
-    await expect(page.getByText('Cats sleep sixteen hours a day!')).toBeVisible();
+    await expect(transcript(page).getByText('Cats sleep sixteen hours a day!')).toBeVisible();
+    await expect(transcript(page).getByText('Tell me something fun')).toBeVisible();
     expect(uploaded).toBeGreaterThan(10_000); // a real WAV utterance was uploaded
   });
 });
@@ -224,23 +237,23 @@ test.describe('Groq pipeline (mocked API)', () => {
 test.describe('settings & provider switching', () => {
   test('unconfigured providers are disabled; demo is always available', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: /AI provider/ }).filter({ visible: true }).click();
+    const menu = page.getByRole('radiogroup', { name: 'AI provider' });
+    await expect(menu.getByRole('radio', { name: 'Gemini Live' })).toBeDisabled();
+    await expect(menu.getByRole('radio', { name: 'Groq' })).toBeDisabled();
+    await expect(menu.getByRole('radio', { name: 'Echo demo' })).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Open settings' }).click();
-    const settings = page.getByRole('dialog', { name: 'Settings' });
-    await expect(settings.getByRole('radio', { name: /Gemini Live/ })).toBeDisabled();
-    await expect(settings.getByRole('radio', { name: /Groq/ })).toBeDisabled();
-    await expect(settings.getByRole('radio', { name: /Echo demo/ })).toHaveAttribute('aria-checked', 'true');
-    await expect(settings).toContainText('never records or stores your audio');
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toContainText('never records or stores your audio');
   });
 
   test('switching provider updates the mode badge', async ({ page }) => {
     await mockProviders(page, true, true);
     await page.goto('/');
-    await expect(page.getByText('Real AI · Gemini Live').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Open settings' }).click();
-    const settings = page.getByRole('dialog', { name: 'Settings' });
-    await settings.getByRole('radio', { name: /Echo demo/ }).click();
-    await page.keyboard.press('Escape');
-    await expect(page.getByText('Demo mode · Echo, no AI').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'AI provider: Gemini Live' }).filter({ visible: true })).toBeVisible();
+    await chooseProvider(page, /Echo demo/);
+    await expect(page.getByRole('button', { name: 'AI provider: Echo demo' }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByText(/Leemo repeats what you say\. No AI is used\./)).toBeVisible();
   });
 
   test('offline state is reported', async ({ page, context }) => {
@@ -266,7 +279,7 @@ test.describe('graceful fallbacks', () => {
       });
     });
     await page.goto('/');
-    await expect(page.getByRole('img', { name: 'Leemo the cat' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Leemo (2D)' })).toBeVisible();
     await expect(page.getByText(/3D is unavailable/)).toBeVisible();
   });
 });
@@ -295,7 +308,7 @@ for (const [name, width, height] of [
       expect(box.y + box.height).toBeLessThanOrEqual(height);
     }
     await page.getByRole('button', { name: 'Open settings' }).click();
-    const aside = page.getByRole('dialog', { name: 'Settings' }).locator('aside');
+    const aside = page.getByTestId('settings-panel');
     await aside.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished))); // open animation done
     const panel = (await aside.boundingBox())!;
     expect(panel.width).toBeLessThanOrEqual(width);

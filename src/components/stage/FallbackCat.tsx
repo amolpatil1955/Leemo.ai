@@ -42,45 +42,45 @@ export function FallbackCat({ reason }: { reason?: string }) {
   }, []);
 
   return (
-    <div className="absolute inset-0 grid place-items-center pb-40 pt-16">
+    <div className="absolute inset-0 grid place-items-center pb-16 pt-12">
       <svg
         ref={ref}
         viewBox="0 0 200 220"
-        className="h-[min(52dvh,420px)] w-auto animate-breathe cursor-pointer drop-shadow-[0_20px_60px_rgba(139,92,246,0.45)]"
+        className="h-[min(52dvh,420px)] w-auto animate-breathe cursor-pointer drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
         onClick={() => triggerReaction('pat')}
         role="img"
-        aria-label="Leemo the cat"
+        aria-label="Leemo (2D)"
         style={{ ['--open' as string]: 0, ['--wide' as string]: 0 }}
       >
         <defs>
           <radialGradient id="fb-fur" cx="50%" cy="35%" r="70%">
-            <stop offset="0" stopColor="#f8d39f" />
-            <stop offset="1" stopColor="#e7a865" />
+            <stop offset="0" stopColor="#6b7180" />
+            <stop offset="1" stopColor="#4a4f5b" />
           </radialGradient>
         </defs>
         <ellipse cx="100" cy="185" rx="62" ry="34" fill="url(#fb-fur)" />
-        <ellipse cx="100" cy="196" rx="34" ry="22" fill="#fff4e3" />
+        <ellipse cx="100" cy="196" rx="34" ry="22" fill="#d7dbe3" />
         <g style={{ transformOrigin: '60px 60px', transform: 'rotate(calc(var(--ear) * -8deg))', transition: 'transform .3s' }}>
-          <path d="M42 78 L48 18 L86 52 Z" fill="#eaa865" />
-          <path d="M50 66 L53 32 L76 54 Z" fill="#f59cb8" />
+          <path d="M42 78 L48 18 L86 52 Z" fill="#545a66" />
+          <path d="M50 66 L53 32 L76 54 Z" fill="#b88c99" />
         </g>
         <g style={{ transformOrigin: '140px 60px', transform: 'rotate(calc(var(--ear) * 8deg))', transition: 'transform .3s' }}>
-          <path d="M158 78 L152 18 L114 52 Z" fill="#eaa865" />
-          <path d="M150 66 L147 32 L124 54 Z" fill="#f59cb8" />
+          <path d="M158 78 L152 18 L114 52 Z" fill="#545a66" />
+          <path d="M150 66 L147 32 L124 54 Z" fill="#b88c99" />
         </g>
         <ellipse cx="100" cy="100" rx="70" ry="58" fill="url(#fb-fur)" />
-        <ellipse cx="100" cy="126" rx="34" ry="22" fill="#fff4e3" />
+        <ellipse cx="100" cy="126" rx="34" ry="22" fill="#d7dbe3" />
         <g className="fallback-eyes">
           <ellipse cx="74" cy="96" rx="14" ry="17" fill="#fff" />
           <ellipse cx="126" cy="96" rx="14" ry="17" fill="#fff" />
-          <circle cx="76" cy="98" r="10" fill="#25c9ba" />
-          <circle cx="124" cy="98" r="10" fill="#25c9ba" />
+          <circle cx="76" cy="98" r="10" fill="#e2a33a" />
+          <circle cx="124" cy="98" r="10" fill="#e2a33a" />
           <circle cx="76" cy="98" r="5.5" fill="#130a21" />
           <circle cx="124" cy="98" r="5.5" fill="#130a21" />
           <circle cx="72" cy="93" r="3" fill="#fff" />
           <circle cx="120" cy="93" r="3" fill="#fff" />
         </g>
-        <path d="M94 114 L106 114 L100 121 Z" fill="#ec7598" />
+        <path d="M94 114 L106 114 L100 121 Z" fill="#a9727f" />
         <ellipse
           cx="100"
           cy="131"
@@ -89,7 +89,7 @@ export function FallbackCat({ reason }: { reason?: string }) {
         />
         <path d="M100 121 Q100 127 93 128 M100 121 Q100 127 107 128" stroke="#41212f" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
-      {reason && <p className="absolute bottom-48 rounded-full bg-white/5 px-3 py-1 text-xs text-white/50">{reason}</p>}
+      {reason && <p className="absolute bottom-24 rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-xs text-muted">{reason}</p>}
     </div>
   );
 }

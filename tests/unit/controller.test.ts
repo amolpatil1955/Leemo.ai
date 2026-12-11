@@ -286,6 +286,29 @@ describe('conversation controller', () => {
     await controller.stop();
   });
 
+  it('keeps a transcript across turns (memory only) and measures response latency', async () => {
+    const { engine, providers, controller, state } = setup();
+    useAppStore.getState().clearTranscript();
+    await controller.start();
+    const e = providers[0].events;
+    e.transcript('user', 'Hello', true);
+    e.thinking();
+    e.transcript('assistant', 'Hi ', false);
+    e.transcript('assistant', 'there!', false);
+    e.audio(new Int16Array(10), 24000);
+    engine.playbackStart();
+    e.transcript('assistant', '', true);
+    expect(state().transcript.map((t) => [t.role, t.text])).toEqual([
+      ['user', 'Hello'],
+      ['assistant', 'Hi there!'],
+    ]);
+    expect(state().lastLatencyMs).toBeGreaterThanOrEqual(0);
+    expect(state().sessionStartedAt).not.toBeNull();
+    await controller.stop();
+    expect(state().transcript).toHaveLength(2); // survives the session end until cleared
+    expect(state().sessionStartedAt).toBeNull();
+  });
+
   it('stop returns to idle and ignores late events from the old session', async () => {
     const { engine, providers, controller, state } = setup();
     await controller.start();

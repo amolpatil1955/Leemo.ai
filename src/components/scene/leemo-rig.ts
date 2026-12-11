@@ -45,12 +45,12 @@ const ANIMATED = [
 ] as const;
 
 const GEM_COLORS: Record<ConversationState, THREE.Color> = {
-  idle: new THREE.Color('#67e8f9'),
-  connecting: new THREE.Color('#818cf8'),
-  listening: new THREE.Color('#22d3ee'),
+  idle: new THREE.Color('#818cf8'),
+  connecting: new THREE.Color('#fbbf24'),
+  listening: new THREE.Color('#60a5fa'),
   thinking: new THREE.Color('#a78bfa'),
-  speaking: new THREE.Color('#f472b6'),
-  disconnected: new THREE.Color('#64748b'),
+  speaking: new THREE.Color('#8b7cf8'),
+  disconnected: new THREE.Color('#52525b'),
 };
 
 interface Rest {
@@ -320,7 +320,8 @@ export class LeemoRig {
       const pulse = input.state === 'thinking' ? 0.6 * (0.5 + 0.5 * Math.sin(time * 5)) : 0;
       this.gemMaterial.emissiveIntensity = 0.7 + e.gemGlow * 0.8 + this.speechEnv * 2.6 + listen + pulse;
     }
-    for (const material of this.blushMaterials) material.opacity = 0.12 + 0.5 * clamp01(e.blush);
+    // Blush only shows during affectionate reactions (e.g. a head pat).
+    for (const material of this.blushMaterials) material.opacity = 0.22 * clamp01((e.blush - 0.5) * 2);
   }
 
   private updateGaze(time: number, dt: number, input: RigInputs): void {

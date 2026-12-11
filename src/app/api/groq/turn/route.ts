@@ -87,14 +87,44 @@ export async function POST(request: Request) {
   request.signal.addEventListener('abort', () => abort.abort(), { once: true });
   const encoder = new TextEncoder();
 
+  type Voice = 'gemini' | 'groq';
+  const synth = (voice: Voice, text: string, signal: AbortSignal): AsyncIterable<SpeechPiece> =>
+    voice === 'gemini'
+      ? streamGeminiSpeech({ apiKey: env.geminiApiKey, model: env.geminiTtsModel, voice: geminiVoice, text, signal })
+      : (async function* () {
+          yield await synthesizeOrpheus({ apiKey: env.groqApiKey, model: env.groqTtsModel, voice: orpheusVoice, text, signal });
+        })();
+
+  // If the chosen voice engine fails (quota, terms not accepted, outage), the
+  // rest of the reply switches to the other engine instead of going silent.
+  let failedEngine: Voice | null = null;
+  let notify: (message: string) => void = () => {};
   const speak = (text: string, signal: AbortSignal): AsyncIterable<SpeechPiece> | null => {
-    const useGemini = engine === 'gemini' || (hasDevanagari(text) && geminiTts);
-    if (useGemini) {
-      return streamGeminiSpeech({ apiKey: env.geminiApiKey, model: env.geminiTtsModel, voice: geminiVoice, text, signal });
-    }
-    if (hasDevanagari(text)) return null; // Orpheus cannot read Devanagari
+    const devanagari = hasDevanagari(text); // Orpheus cannot read Devanagari
+    const candidates: Voice[] = [];
+    if (engine === 'gemini' || (devanagari && geminiTts)) candidates.push('gemini');
+    if (!devanagari) candidates.push('groq');
+    if (geminiTts && !candidates.includes('gemini')) candidates.push('gemini');
+    const order = candidates.filter((v) => v !== failedEngine).concat(candidates.filter((v) => v === failedEngine));
+    if (!order.length) return null;
     return (async function* () {
-      yield await synthesizeOrpheus({ apiKey: env.groqApiKey, model: env.groqTtsModel, voice: orpheusVoice, text, signal });
+      for (let i = 0; i < order.length; i++) {
+        let yielded = false;
+        try {
+          for await (const piece of synth(order[i], text, signal)) {
+            yielded = true;
+            yield piece;
+          }
+          return;
+        } catch (error) {
+          if (yielded || signal.aborted || i === order.length - 1) throw error;
+          if (failedEngine !== order[i]) {
+            failedEngine = order[i];
+            const hint = error instanceof UpstreamError && error.code === 'auth' ? ' (check the model terms / key in the provider console)' : '';
+            notify(`${order[i] === 'groq' ? 'Groq Orpheus' : 'Gemini'} voice is unavailable${hint}; using ${order[i + 1] === 'groq' ? 'Groq Orpheus' : 'Gemini'} voice instead.`);
+          }
+        }
+      }
     })();
   };
 
@@ -103,6 +133,7 @@ export async function POST(request: Request) {
       const emit = (event: TurnEvent) => {
         if (!abort.signal.aborted) controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
       };
+      notify = (message) => emit({ t: 'notice', message });
       try {
         await runTurn(
           { audio, history, system, maxChunkChars: engine === 'groq' ? 190 : 320, lookahead: 2 },

@@ -104,11 +104,24 @@ describe('Gemini Live provider', () => {
     expect(rec.of('status').map((c) => c[1])).toEqual(['connecting', 'ready']);
   });
 
-  it('streams 16 kHz mic audio only after setupComplete', async () => {
+  it('streams 16 kHz mic audio after setupComplete', async () => {
     const { provider, ws } = await connectGemini();
     provider.sendAudio(tone(200, 0.032));
     expect(ws.sent[1].realtimeInput.audio.mimeType).toBe('audio/pcm;rate=16000');
     expect(typeof ws.sent[1].realtimeInput.audio.data).toBe('string');
+  });
+
+  it('keeps the first words spoken while still connecting', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => sessionResponse()));
+    const provider = new GeminiLiveProvider(recorder().events, FakeWebSocket as unknown as new (url: string) => WebSocket);
+    const connecting = provider.connect(OPTIONS);
+    for (let i = 0; i < 5; i++) provider.sendAudio(tone(200, 0.032)); // user starts talking before the socket is ready
+    await until(() => FakeWebSocket.instances[0]?.sent.length === 1);
+    const ws = FakeWebSocket.instances[0];
+    expect(ws.sent).toHaveLength(1); // only setup so far
+    ws.push({ setupComplete: {} });
+    await connecting;
+    expect(ws.sent.filter((m) => m.realtimeInput?.audio)).toHaveLength(5);
   });
 
   it('plays every part of a combined server event (audio + transcript + flags)', async () => {

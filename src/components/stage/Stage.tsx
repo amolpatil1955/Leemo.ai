@@ -8,10 +8,10 @@ import { FallbackCat } from './FallbackCat';
 
 function StageLoading() {
   return (
-    <div className="absolute inset-0 grid place-items-center pb-36" aria-hidden="true">
-      <div className="relative h-56 w-56">
-        <div className="absolute inset-0 animate-breathe rounded-full bg-[radial-gradient(circle,rgba(167,139,250,0.45),transparent_65%)] blur-xl" />
-        <div className="absolute inset-10 animate-pulse rounded-full bg-[radial-gradient(circle,rgba(244,197,132,0.35),transparent_70%)]" />
+    <div className="absolute inset-0 grid place-items-center" aria-hidden="true">
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
+        <span className="text-xs text-subtle">Loading Leemo…</span>
       </div>
     </div>
   );

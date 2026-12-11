@@ -36,7 +36,16 @@ export async function startConversation(page: Page) {
 export const badge = (page: Page) => page.getByTestId('state-badge');
 
 /** The WebGL scene canvas (the waveform is a canvas too). */
-export const sceneCanvas = (page: Page) => page.getByLabel('Leemo the cat in its room').locator('canvas');
+export const sceneCanvas = (page: Page) => page.getByLabel('Leemo, your AI companion').locator('canvas');
 
 /** Our error toast (Next.js also renders an empty role="alert" route announcer). */
+/** Opens the provider menu in the top bar and picks a provider. */
+export async function chooseProvider(page: Page, name: RegExp) {
+  await page.getByRole('button', { name: /AI provider/ }).filter({ visible: true }).click();
+  await page.getByRole('radio', { name }).click();
+}
+
+/** The live transcript in the side panel. */
+export const transcript = (page: Page) => page.getByTestId('transcript');
+
 export const toast = (page: Page) => page.getByRole('alert').filter({ hasText: /\S/ });
